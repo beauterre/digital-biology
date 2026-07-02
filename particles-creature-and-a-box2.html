@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<title>The Caged Emergence - Final Fixed</title>
+<title>Digital Life - The Ball</title>
 <style>
   body { margin: 0; background: #000; overflow: hidden; }
   canvas { display: block; }
@@ -31,6 +31,7 @@ let frame = 0;
 const rules = [];
 function rand(a, b) { return a + Math.random() * (b - a); }
 
+// Initialize rules (TYPES_COUNT + 1 for the Ball)
 for (let i = 0; i < TYPES_COUNT + 1; i++) {
   rules[i] = [];
   for (let j = 0; j < TYPES_COUNT + 1; j++) {
@@ -42,33 +43,51 @@ for (let i = 0; i < TYPES_COUNT + 1; i++) {
   }
 }
 
-const colors = ["#FF3333", "#33FF33", "#3333FF", "#FFFF33", "#FF33FF", "#33FFFF", "#FFFFFF"];
+const colors = [
+  { r: 180, g: 160, b:160 },  // Deep Coral
+  { r: 220, g: 180, b: 150 }, // Pale Flesh
+  { r: 180,  g: 140, b: 160 }, // Iridescent Teal
+  { r: 140, g: 190,  b: 180 }, // Muted Purple
+  { r: 200, g: 150, b: 150 },  // Ochre
+  { r: 100, g: 120, b: 180 },  // Mossy Green
+  { r: 240, g: 230, b: 210 },  // Bone White
+  { r: 180, g: 160, b:160 },  // Deep Coral
+  { r: 220, g: 180, b: 150 }, // Pale Flesh
+  { r: 180,  g: 140, b: 160 }, // Iridescent Teal
+  { r: 140, g: 190,  b: 180 }, // Muted Purple
+  { r: 200, g: 150, b: 150 },  // Ochre
+  { r: 100, g: 120, b: 180 },  // Mossy Green
+  { r: 240, g: 230, b: 210 },  // Bone White
+  { r: 180, g: 160, b:160 },  // Deep Coral
+  { r: 220, g: 180, b: 150 }, // Pale Flesh
+  { r: 180,  g: 140, b: 160 }, // Iridescent Teal
+  { r: 140, g: 190,  b: 180 }, // Muted Purple
+  { r: 200, g: 150, b: 150 },  // Ochre
+  { r: 100, g: 120, b: 180 },  // Mossy Green
+  { r: 240, g: 230, b: 210 }  // Bone White
+];
 
 for (let i = 0; i < N; i++) {
   particles.push({
     x: rand(canvas.width*0.3, canvas.width*0.7),
     y: rand(canvas.height*0.3, canvas.height*0.7),
     dx: 0, dy: 0,
+      life: Math.floor(Math.random() * 60+60),
     type: Math.floor(Math.random() * TYPES_COUNT),
     f: rand(0.0005, 0.002), t: rand(0, Math.PI * 2), p1: 0, p2: 0
   });
 }
 
-const boxSize = 200;
-const box = {
-  nodes: [
-    { x: 0, y: 0, dx: 0, dy: 0 }, { x: 0, y: 0, dx: 0, dy: 0 },
-    { x: 0, y: 0, dx: 0, dy: 0 }, { x: 0, y: 0, dx: 0, dy: 0 },
-  ],
-  springK: 0.05,
-  friction: 0.9
+// THE BALL: A single physics body
+const ball = {
+  x: canvas.width -90,
+  y: canvas.height - 90,
+  dx: 0,
+  dy: 0,
+  radius: 40,
+  mass: 10,
+  friction: 0.99
 };
-
-const bx = canvas.width/2, by = canvas.height/2;
-box.nodes[0].x = bx - boxSize/2; box.nodes[0].y = by - boxSize/2;
-box.nodes[1].x = bx + boxSize/2; box.nodes[1].y = by - boxSize/2;
-box.nodes[2].x = bx + boxSize/2; box.nodes[2].y = by + boxSize/2;
-box.nodes[3].x = bx - boxSize/2; box.nodes[3].y = by + boxSize/2;
 
 function reconfigure() {
   for (let i = 0; i < N; i++) {
@@ -85,103 +104,150 @@ function step() {
   ctx.fillStyle = "rgba(0,0,0,0.2)";
   ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-  const nodes = box.nodes;
-  const pairs = [[0,1], [1,2], [2,3], [3,0], [0,2], [1,3]]; 
-  pairs.forEach(([i, j]) => {
-    const n1 = nodes[i], n2 = nodes[j];
-    const dx = n2.x - n1.x, dy = n2.y - n1.y;
-    const dist = Math.sqrt(dx*dx + dy*dy) || 1;
-    const target = (i === 0 && j === 2) || (i === 1 && j === 3) ? boxSize * 1.414 : boxSize;
-    const force = (dist - target) * box.springK;
-    const fx = (dx/dist)*force, fy = (dy/dist)*force;
-    n1.dx += fx; n1.dy += fy;
-    n2.dx -= fx; n2.dy -= fy;
-  });
+  // 1. BALL PHYSICS
+  ball.x += ball.dx;
+  ball.y += ball.dy;
+  ball.dx *= ball.friction;
+  ball.dy *= ball.friction;
 
-  nodes.forEach(n => {
-    n.x += n.dx; n.y += n.dy;
-    n.dx *= box.friction; n.dy *= box.friction;
-    if (n.x < 0 || n.x > canvas.width) n.dx *= -1;
-    if (n.y < 0 || n.y > canvas.height) n.dy *= -1;
-  });
+  // Ball wall bounce
+  if (ball.x < ball.radius || ball.x > canvas.width - ball.radius) ball.dx *= -1;
+  if (ball.y < ball.radius || ball.y > canvas.height - ball.radius) ball.dy *= -1;
 
+  // 2. INTERACTION PASS
   for (let i = 0; i < N; i++) {
     const p1 = particles[i];
     
+    // A. Particle to Particle
     for (let j = 0; j < N; j++) {
       if (i === j) continue;
       const p2 = particles[j];
-      const dx = p2.x - p1.x, dy = p2.y - p1.y;
-      const dist = Math.sqrt(dx*dx + dy*dy) || 1;
+      const dx = p2.x - p1.x;
+      const dy = p2.y - p1.y;
+      const distSq = dx * dx + dy * dy;
+      const dist = Math.sqrt(distSq) || 1;
       const r = rules[p1.type][p2.type];
+      
       const cDist = r.baseDist + Math.sin(frame * r.distFreq + r.distPhase) * r.distAmp;
       const cTol = r.baseTol + Math.sin(frame * r.tolFreq + r.tolPhase) * r.tolAmp;
       const cStr = r.baseStr + Math.sin(frame * r.strFreq + r.strPhase) * r.strAmp;
-      const diff = dist - cDist;
-      if (Math.abs(diff) > cTol) {
-        p1.dx += (dx / dist) * diff * cStr;
-        p.dy += (dy / dist) * diff * cStr;
-      }
-      if (dist < 8) {
-        const push = (8 - dist) * 0.05;
-        p1.dx -= (dx / dist) * push; p1.dy -= (dy / dist) * push;
-      }
-    }
-
-    nodes.forEach((node) => {
-      const dx = node.x - p1.x, dy = node.y - p1.y;
-      const dist = Math.sqrt(dx*dx + dy*dy) || 1;
-      const r = rules[p1.type][TYPES_COUNT];
-      const cDist = r.baseDist + Math.sin(frame * r.distFreq + r.distPhase) * r.distAmp;
-      const cTol = r.baseTol + Math.sin(frame * r.tolFreq + r.tolPhase) * r.tolAmp;
-      const cStr = r.baseStr + Math.sin(frame * r.strFreq + r.strPhase) * r.strAmp;
+      
       const diff = dist - cDist;
       if (Math.abs(diff) > cTol) {
         p1.dx += (dx / dist) * diff * cStr;
         p1.dy += (dy / dist) * diff * cStr;
       }
-    });
-
-    let inside = true;
-    const edges = [[0,1], [1,2], [2,3], [3,0]];
-    edges.forEach(([a, b]) => {
-      const n1 = nodes[a], n2 = nodes[b];
-      const cross = (n2.x - n1.x) * (p1.y - n1.y) - (n2.y - n1.y) * (p1.x - n1.x);
-      if (cross < 0) inside = false; 
-    });
-
-    if (inside) {
-      p1.dx *= -1.1; p1.dy *= -1.1;
-      nodes.forEach(n => {
-        n.dx += p1.dx * 0.005;
-        n.dy += p1.dy * 0.005;
-      });
+      if (dist < 8) {
+        const push = (8 - dist) * 0.05;
+        p1.dx -= (dx / dist) * push;
+        p1.dy -= (dy / dist) * push;
+      }
     }
 
-    const a = particles[p1.p1], b = particles[p1.p2];
+    // B. Particle to Ball (Relation)
+    const bdx = ball.x - p1.x;
+    const bdy = ball.y - p1.y;
+    const bDist = Math.sqrt(bdx*bdx + bdy*bdy) || 1;
+    const rb = rules[p1.type][TYPES_COUNT];
+    
+    const rbDist = rb.baseDist + Math.sin(frame * rb.distFreq + rb.distPhase) * rb.distAmp;
+    const rbTol = rb.baseTol + Math.sin(frame * rb.tolFreq + rb.tolPhase) * rb.tolAmp;
+    const rbStr = rb.baseStr + Math.sin(frame * rb.strFreq + rb.strPhase) * rb.strAmp;
+    
+    const bDiff = bDist - rbDist;
+    if (Math.abs(bDiff) > rbTol) {
+      p1.dx += (bdx / bDist) * bDiff * rbStr/2;
+      p1.dy += (bdy / bDist) * bDiff * rbStr/2;
+    }
+
+    // C. BALL COLLISION (Hard Surface)
+    if (bDist < ball.radius) {
+      // Reflect particle
+      const nx = bdx / bDist;
+      const ny = bdy / bDist;
+      
+      // Push particle out to surface
+p1.x = ball.x - nx * ball.radius;
+      p1.y = ball.y - ny * ball.radius;
+      
+      // Simple bounce
+      p1.dx *= -1.1;
+      p1.dy *= -1.1;
+
+      // Transfer momentum to ball
+      ball.dx += nx * 0.02*Math.sin(frame/70);
+      ball.dy += ny * 0.02*Math.sin(frame/70);
+    }
+
+    // D. RELATIONAL & PHYSICS
+    const a = particles[p1.p1];
+    const b = particles[p1.p2];
     const s = Math.sin(frame * p1.f + p1.t);
     const tx = a.x + (s + 1) * 0.5 * (b.x - a.x);
     const ty = a.y + (s + 1) * 0.5 * (b.y - a.y);
-    p1.dx += (tx - p1.x) * 0.0005; p1.dy += (ty - p1.y) * 0.0005;
-    p1.dx *= friction; p1.dy *= friction;
-    p1.x += p1.dx; p1.y += p1.dy;
+    
+    p1.dx += (tx - p1.x) * 0.0005;
+    p1.dy += (ty - p1.y) * 0.0005;
+    p1.dx *= friction;
+    p1.dy *= friction;     
+    p1.x += p1.dx;
+    p1.y += p1.dy;
 
-    ctx.fillStyle = colors[p1.type];
+//    p1.life--;
+    if(p1.life<0)
+    {
+        p1.x=rand(0, canvas.width);
+        p1.y=rand(0, canvas.height);
+        p1.dx=0;
+        p1.dy=0;
+        p1.life=Math.floor(Math.random() * 60+60);
+        p1.type=Math.floor(Math.random() * TYPES_COUNT);
+        p1.f=rand(0.0005, 0.002); 
+        p1.t=rand(0, Math.PI * 2); 
+        p1.p1=0; 
+        p1.p2=0;
+  }
+
+       const c = colors[p1.type];
+    ctx.fillStyle = "rgb("+c.r+","+c.g+","+c.b+")";
     ctx.fillRect(p1.x, p1.y, 2, 2);
   }
 
-  ctx.strokeStyle = "#555";
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.moveTo(nodes[0].x, nodes[0].y);
-  ctx.lineTo(nodes[1].x, nodes[1].y);
-  ctx.lineTo(nodes[2].x, nodes[2].y);
-  ctx.lineTo(nodes[3].x, nodes[3].y);
-  ctx.closePath();
-  ctx.stroke();
+  // Draw the Ball
+    // 1. Define the colors
+    const lightColor = "#ff6666"; // Lighter red (highlight)
+    const midColor   = "#cc0000"; // Mid red
+    const darkColor  = "#660000"; // Dark red (shadow)
+    
+    // 2. Create the radial gradient
+    // Gradient center (highlight) is offset by x:40, y:-40 relative to the ball center
+    const gradient = ctx.createRadialGradient(
+      ball.x + 20, ball.y - 20, ball.radius * 0.1, // Start: focal point (x+40, y-40, small radius)
+      ball.x + 20, ball.y - 20, ball.radius                  // End: center of ball, full radius
+    );
+    
+    // 3. Add the color stops
+    gradient.addColorStop(0, lightColor); // Lightest at the offset point
+    gradient.addColorStop(0.5, midColor); // Mid-tone in the middle
+    gradient.addColorStop(1, darkColor);  // Darkest at the edges
+    
+    // 4. Draw the Ball
+    ctx.beginPath();
+    ctx.arc(ball.x, ball.y, ball.radius, 0, Math.PI * 2);
+    
+    // Use the gradient as the fill style
+    ctx.fillStyle = gradient;
+    ctx.fill();
+    
+    // Optional: Keep a subtle dark outline for definition
+    ctx.strokeStyle = "#440000";
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.closePath();
 
   requestAnimationFrame(step);
 }
+
 step();
 </script>
 </body>
