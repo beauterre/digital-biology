@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Digital Life - The Ball</title>
+<style>
+  body { margin: 0; background: #000; overflow: hidden; }
+  canvas { display: block; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<script>
+const canvas = document.getElementById("c");
+const ctx = canvas.getContext("2d");
+
+function resize() {
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+}
+window.addEventListener("resize", resize);
+resize();
+
+const N = 300;
+const TYPES_COUNT = 7;
+const particles = [];
+const friction = 0.95;
+let frame = 0;
+
+const rules = [];
+function rand(a, b) { return a + Math.random() * (b - a); }
+
+// Initialize rules (TYPES_COUNT + 1 for the Ball)
+for (let i = 0; i < TYPES_COUNT + 1; i++) {
+  rules[i] = [];
+  for (let j = 0; j < TYPES_COUNT + 1; j++) {
+    rules[i][j] = {
+      baseDist: rand(20, 80), distAmp: rand(10, 40), distFreq: rand(0.001, 0.005), distPhase: rand(0, Math.PI * 2),
+      baseTol: rand(2, 10), tolAmp: rand(2, 5), tolFreq: rand(0.001, 0.005), tolPhase: rand(0, Math.PI * 2),
+      baseStr: rand(0.0002, 0.0006), strAmp: rand(0.0001, 0.0003), strFreq: rand(0.001, 0.005), strPhase: rand(0, Math.PI * 2)
+    };
+  }
+}
+
+const colors = ["#FF3333", "#33FF33", "#3333FF", "#FFFF33", "#FF33FF", "#33FFFF", "#FFFFFF"];
+
+for (let i = 0; i < N; i++) {
+  particles.push({
+    x: rand(canvas.width*0.3, canvas.width*0.7),
+    y: rand(canvas.height*0.3, canvas.height*0.7),
+    dx: 0, dy: 0,
+    type: Math.floor(Math.random() * TYPES_COUNT),
+    f: rand(0.0005, 0.002), t: rand(0, Math.PI * 2), p1: 0, p2: 0
+  });
+}
+
+// THE BALL: A single physics body
+const ball = {
+  x: canvas.width / 2,
+  y: canvas.height / 2,
+  dx: 0,
+  dy: 0,
+  radius: 40,
+  mass: 10,
+  friction: 0.98
+};
+
+function reconfigure() {
+  for (let i = 0; i < N; i++) {
+    particles[i].p1 = Math.floor(Math.random() * N);
+    particles[i].p2 = Math.floor(Math.random() * N);
+  }
+}
+reconfigure();
+
+function step() {
+  frame++;
+  if (frame % 2000 === 1) reconfigure();
+
+  ctx.fillStyle = "rgba(0,0,0,0.2)";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  // 1. BALL PHYSICS
+  ball.x += ball.dx;
+  ball.y += ball.dy;
+  ball.dx *= ball.friction;
+  ball.dy *= ball.friction;
+
+  // Ball wall bounce
+  if (ball.x < ball.radius || ball.x > canvas.width - ball.radius) ball.dx *= -1;
+  if (ball.y < ball.radius || ball.y > canvas.height - ball.radius) ball.dy *= -1;
+
+  // 2. INTERACTION PASS
+  for (let i = 0; i < N; i++) {
+    const p1 = particles[i];
+    
+    // A. Particle to Particle
+    for (let j = 0; j < N; j++) {
+      if (i === j) continue;
+      const p2 = particles[j];
+      const dx = p2.x - p1.x;
+      const dy = p2.y - p1.y;
+      const distSq = dx * dx + dy * dy;
+      const dist = Math.sqrt(distSq) || 1;
+      const r = rules[p1.type][p2.type];
+      
+      const cDist = r.baseDist + Math.sin(frame * r.distFreq + r.distPhase) * r.distAmp;
+      const cTol = r.baseTol + Math.sin(frame * r.tolFreq + r.tolPhase) * r.tolAmp;
+      const cStr = r.baseStr + Math.sin(frame * r.strFreq + r.strPhase) * r.strAmp;
+      
+      const diff = dist - cDist;
+      if (Math.abs(diff) > cTol) {
+        p1.dx += (dx / dist) * diff * cStr;
+        p1.dy += (dy / dist) * diff * cStr;
+      }
+      if (dist < 8) {
+        const push = (8 - dist) * 0.05;
+        p1.dx -= (dx / dist) * push;
+        p1.dy -= (dy / dist) * push;
+      }
+    }
+
+    // B. Particle to Ball (Relation)
+    const bdx = ball.x - p1.x;
+    const bdy = ball.y - p1.y;
+    const bDist = Math.sqrt(bdx*bdx + bdy*bdy) || 1;
+    const rb = rules[p1.type][TYPES_COUNT];
+    
+    const rbDist = rb.baseDist + Math.sin(frame * rb.distFreq + rb.distPhase) * rb.distAmp;
+    const rbTol = rb.baseTol + Math.sin(frame * rb.tolFreq + rb.tolPhase) * rb.tolAmp;
+    const rbStr = rb.baseStr + Math.sin(frame * rb.strFreq + rb.strPhase) * rb.strAmp;
+    
+    const bDiff = bDist - rbDist;
+    if (Math.abs(bDiff) > rbTol) {
+      p1.dx += (bdx / bDist) * bDiff * rbStr;
+      p1.dy += (bdy / bDist) * bDiff * rbStr;
+    }
+
+    // C. BALL COLLISION (Hard Surface)
+    if (bDist < ball.radius) {
+      // Reflect particle
+      const nx = bdx / bDist;
+      const ny = bdy / bDist;
+      
+      // Push particle out to surface
+p1.x = ball.x - nx * ball.radius;
+      p1.y = ball.y - ny * ball.radius;
+      
+      // Simple bounce
+      p1.dx *= -1.1;
+      p1.dy *= -1.1;
+
+      // Transfer momentum to ball
+      ball.dx -= nx * 0.05;
+      ball.dy -= ny * 0.05;
+    }
+
+    // D. RELATIONAL & PHYSICS
+    const a = particles[p1.p1];
+    const b = particles[p1.p2];
+    const s = Math.sin(frame * p1.f + p1.t);
+    const tx = a.x + (s + 1) * 0.5 * (b.x - a.x);
+    const ty = a.y + (s + 1) * 0.5 * (b.y - a.y);
+    
+    p1.dx += (tx - p1.x) * 0.0005;
+    p1.dy += (ty - p1.y) * 0.0005;
+    p1.dx *= friction;
+    p1.dy *= friction;
+    p1.x += p1.dx;
+    p1.y += p1.dy;
+
+    ctx.fillStyle = colors[p1.type];
+    ctx.fillRect(p1.x, p1.y, 2, 2);
+  }
+
+  // Draw the Ball
+  ctx.strokeStyle = "#888";
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.arc(ball.x, ball.y, ball.radius, 0, Math.PI * 2);
+  ctx.stroke();
+
+  requestAnimationFrame(step);
+}
+
+step();
+</script>
+</body>
+</html>

@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>The Caged Emergence - Final Fixed</title>
+<style>
+  body { margin: 0; background: #000; overflow: hidden; }
+  canvas { display: block; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<script>
+const canvas = document.getElementById("c");
+const ctx = canvas.getContext("2d");
+
+function resize() {
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+}
+window.addEventListener("resize", resize);
+resize();
+
+const N = 300;
+const TYPES_COUNT = 7;
+const particles = [];
+const friction = 0.95;
+let frame = 0;
+
+const rules = [];
+function rand(a, b) { return a + Math.random() * (b - a); }
+
+for (let i = 0; i < TYPES_COUNT + 1; i++) {
+  rules[i] = [];
+  for (let j = 0; j < TYPES_COUNT + 1; j++) {
+    rules[i][j] = {
+      baseDist: rand(20, 80), distAmp: rand(10, 40), distFreq: rand(0.001, 0.005), distPhase: rand(0, Math.PI * 2),
+      baseTol: rand(2, 10), tolAmp: rand(2, 5), tolFreq: rand(0.001, 0.005), tolPhase: rand(0, Math.PI * 2),
+      baseStr: rand(0.0002, 0.0006), strAmp: rand(0.0001, 0.0003), strFreq: rand(0.001, 0.005), strPhase: rand(0, Math.PI * 2)
+    };
+  }
+}
+
+const colors = ["#FF3333", "#33FF33", "#3333FF", "#FFFF33", "#FF33FF", "#33FFFF", "#FFFFFF"];
+
+for (let i = 0; i < N; i++) {
+  particles.push({
+    x: rand(canvas.width*0.3, canvas.width*0.7),
+    y: rand(canvas.height*0.3, canvas.height*0.7),
+    dx: 0, dy: 0,
+    type: Math.floor(Math.random() * TYPES_COUNT),
+    f: rand(0.0005, 0.002), t: rand(0, Math.PI * 2), p1: 0, p2: 0
+  });
+}
+
+const boxSize = 200;
+const box = {
+  nodes: [
+    { x: 0, y: 0, dx: 0, dy: 0 }, { x: 0, y: 0, dx: 0, dy: 0 },
+    { x: 0, y: 0, dx: 0, dy: 0 }, { x: 0, y: 0, dx: 0, dy: 0 },
+  ],
+  springK: 0.05,
+  friction: 0.9
+};
+
+const bx = canvas.width/2, by = canvas.height/2;
+box.nodes[0].x = bx - boxSize/2; box.nodes[0].y = by - boxSize/2;
+box.nodes[1].x = bx + boxSize/2; box.nodes[1].y = by - boxSize/2;
+box.nodes[2].x = bx + boxSize/2; box.nodes[2].y = by + boxSize/2;
+box.nodes[3].x = bx - boxSize/2; box.nodes[3].y = by + boxSize/2;
+
+function reconfigure() {
+  for (let i = 0; i < N; i++) {
+    particles[i].p1 = Math.floor(Math.random() * N);
+    particles[i].p2 = Math.floor(Math.random() * N);
+  }
+}
+reconfigure();
+
+function step() {
+  frame++;
+  if (frame % 2000 === 1) reconfigure();
+
+  ctx.fillStyle = "rgba(0,0,0,0.2)";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  const nodes = box.nodes;
+  const pairs = [[0,1], [1,2], [2,3], [3,0], [0,2], [1,3]]; 
+  pairs.forEach(([i, j]) => {
+    const n1 = nodes[i], n2 = nodes[j];
+    const dx = n2.x - n1.x, dy = n2.y - n1.y;
+    const dist = Math.sqrt(dx*dx + dy*dy) || 1;
+    const target = (i === 0 && j === 2) || (i === 1 && j === 3) ? boxSize * 1.414 : boxSize;
+    const force = (dist - target) * box.springK;
+    const fx = (dx/dist)*force, fy = (dy/dist)*force;
+    n1.dx += fx; n1.dy += fy;
+    n2.dx -= fx; n2.dy -= fy;
+  });
+
+  nodes.forEach(n => {
+    n.x += n.dx; n.y += n.dy;
+    n.dx *= box.friction; n.dy *= box.friction;
+    if (n.x < 0 || n.x > canvas.width) n.dx *= -1;
+    if (n.y < 0 || n.y > canvas.height) n.dy *= -1;
+  });
+
+  for (let i = 0; i < N; i++) {
+    const p1 = particles[i];
+    
+    for (let j = 0; j < N; j++) {
+      if (i === j) continue;
+      const p2 = particles[j];
+      const dx = p2.x - p1.x, dy = p2.y - p1.y;
+      const dist = Math.sqrt(dx*dx + dy*dy) || 1;
+      const r = rules[p1.type][p2.type];
+      const cDist = r.baseDist + Math.sin(frame * r.distFreq + r.distPhase) * r.distAmp;
+      const cTol = r.baseTol + Math.sin(frame * r.tolFreq + r.tolPhase) * r.tolAmp;
+      const cStr = r.baseStr + Math.sin(frame * r.strFreq + r.strPhase) * r.strAmp;
+      const diff = dist - cDist;
+      if (Math.abs(diff) > cTol) {
+        p1.dx += (dx / dist) * diff * cStr;
+        p.dy += (dy / dist) * diff * cStr;
+      }
+      if (dist < 8) {
+        const push = (8 - dist) * 0.05;
+        p1.dx -= (dx / dist) * push; p1.dy -= (dy / dist) * push;
+      }
+    }
+
+    nodes.forEach((node) => {
+      const dx = node.x - p1.x, dy = node.y - p1.y;
+      const dist = Math.sqrt(dx*dx + dy*dy) || 1;
+      const r = rules[p1.type][TYPES_COUNT];
+      const cDist = r.baseDist + Math.sin(frame * r.distFreq + r.distPhase) * r.distAmp;
+      const cTol = r.baseTol + Math.sin(frame * r.tolFreq + r.tolPhase) * r.tolAmp;
+      const cStr = r.baseStr + Math.sin(frame * r.strFreq + r.strPhase) * r.strAmp;
+      const diff = dist - cDist;
+      if (Math.abs(diff) > cTol) {
+        p1.dx += (dx / dist) * diff * cStr;
+        p1.dy += (dy / dist) * diff * cStr;
+      }
+    });
+
+    let inside = true;
+    const edges = [[0,1], [1,2], [2,3], [3,0]];
+    edges.forEach(([a, b]) => {
+      const n1 = nodes[a], n2 = nodes[b];
+      const cross = (n2.x - n1.x) * (p1.y - n1.y) - (n2.y - n1.y) * (p1.x - n1.x);
+      if (cross < 0) inside = false; 
+    });
+
+    if (inside) {
+      p1.dx *= -1.1; p1.dy *= -1.1;
+      nodes.forEach(n => {
+        n.dx += p1.dx * 0.005;
+        n.dy += p1.dy * 0.005;
+      });
+    }
+
+    const a = particles[p1.p1], b = particles[p1.p2];
+    const s = Math.sin(frame * p1.f + p1.t);
+    const tx = a.x + (s + 1) * 0.5 * (b.x - a.x);
+    const ty = a.y + (s + 1) * 0.5 * (b.y - a.y);
+    p1.dx += (tx - p1.x) * 0.0005; p1.dy += (ty - p1.y) * 0.0005;
+    p1.dx *= friction; p1.dy *= friction;
+    p1.x += p1.dx; p1.y += p1.dy;
+
+    ctx.fillStyle = colors[p1.type];
+    ctx.fillRect(p1.x, p1.y, 2, 2);
+  }
+
+  ctx.strokeStyle = "#555";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(nodes[0].x, nodes[0].y);
+  ctx.lineTo(nodes[1].x, nodes[1].y);
+  ctx.lineTo(nodes[2].x, nodes[2].y);
+  ctx.lineTo(nodes[3].x, nodes[3].y);
+  ctx.closePath();
+  ctx.stroke();
+
+  requestAnimationFrame(step);
+}
+step();
+</script>
+</body>
+</html>

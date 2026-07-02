@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Emergent Organic Colony - Sonic Drone</title>
+<style>
+  body { margin: 0; background: #050505; overflow: hidden; font-family: sans-serif; }
+  canvas { display: block; }
+  #overlay {
+    position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+    display: flex; align-items: center; justify-content: center;
+    background: rgba(0,0,0,0.8); color: white; cursor: pointer; z-index: 10;
+  }
+</style>
+</head>
+<body>
+<div id="overlay">CLICK TO START ECOSYSTEM</div>
+<canvas id="c"></canvas>
+
+<script>
+const canvas = document.getElementById("c");
+const ctx = canvas.getContext("2d");
+
+function resize() {
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+}
+window.addEventListener("resize", resize);
+resize();
+
+// --- AUDIO ENGINE ---
+let audioCtx;
+let masterGain;
+let filter;
+let drones = [];
+
+async function initAudio() {
+  audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  masterGain = audioCtx.createGain();
+  masterGain.gain.value = 0.15;
+
+  filter = audioCtx.createBiquadFilter();
+  filter.type = "lowpass";
+  filter.frequency.value = 1000;
+
+  masterGain.connect(filter);
+  filter.connect(audioCtx.destination);
+
+  // Create 3 drone oscillators for a rich harmonic texture
+  const freqs = [55, 110, 164.81]; // A1, A2, E3 (Fundamental and harmonics)
+  freqs.forEach(f => {
+    const osc = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    osc.type = 'sine';
+    osc.frequency.value = f;
+    g.gain.value = 0; 
+    osc.connect(g);
+    g.connect(masterGain);
+    osc.start();
+    drones.push({ osc, gain: g, baseFreq: f });
+  });
+}
+
+// --- SIMULATION ---
+const N = 350;
+const TYPES_COUNT = 4;
+const particles = [];
+const friction = 0.95;
+let frame = 0;
+
+const rules = [];
+function rand(a, b) { return a + Math.random() * (b - a); }
+
+const colors = [
+  { r: 180, g: 160, b: 160 }, { r: 220, g: 180, b: 150 }, { r: 180, g: 140, b: 160 },
+  { r: 140, g: 190, b: 180 }, { r: 200, g: 150, b: 150 }, { r: 100, g: 120, b: 180 },
+  { r: 240, g: 230, b: 210 }
+];
+
+for (let i = 0; i < TYPES_COUNT; i++) {
+  rules[i] = [];
+  for (let j = 0; j < TYPES_COUNT; j++) {
+    rules[i][j] = {
+      baseDist: rand(25, 80), distAmp: rand(5, 10), distFreq: rand(0.01, 0.05), distPhase: rand(0, Math.PI * 2),
+      baseTol: rand(2, 7), tolAmp: rand(2, 5), character: rand(0, 166.3), tolFreq: rand(0.01, 0.05), tolPhase: rand(0, Math.PI * 2),
+      baseStr: rand(0.0002, 0.0006), strAmp: rand(0.0001, 0.0003), strFreq: rand(0.01, 0.05), strPhase: rand(0, Math.PI * 2),
+      reach: rand(20, 160) 
+    };
+  }
+}
+
+for (let i = 0; i < N; i++) {
+  particles.push({
+    x: rand(0, canvas.width), y: rand(0, canvas.height),
+    dx: 0, dy: 0,
+    type: Math.floor(Math.random() * TYPES_COUNT),
+    f: rand(0.0005, 0.002), t: rand(0, Math.PI * 2),
+    p1: null, p2: null,
+    life: rand(200, 600)
+  });
+}
+
+function findPartner(p) {
+  for(let attempt = 0; attempt < 20; attempt++) {
+    const candidate = particles[Math.floor(Math.random() * N)];
+    if (candidate === p) continue;
+    const d = Math.hypot(p.x - candidate.x, p.y - candidate.y);
+    const reach = rules[p.type][candidate.type].reach;
+    if (d < reach) return candidate;
+  }
+  return null;
+}
+
+function step() {
+  frame++;
+  ctx.fillStyle = "rgba(5, 5, 5, 0.25)";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  let totalVelocity = 0;
+  let bondedCount = 0;
+
+  for (let i = 0; i < N; i++) {
+    const p1 = particles[i];
+    const c1 = colors[p1.type % colors.length];
+
+    for (let j = 0; j < N; j++) {
+      if (i === j) continue;
+      const p2 = particles[j];
+      const c2 = colors[p2.type % colors.length];
+      const dx = p2.x - p1.x;
+      const dy = p2.y - p1.y;
+      const dist = Math.sqrt(dx * dx + dy * dy) || 1;
+      const r = rules[p1.type][p2.type];
+      if (dist > r.reach) continue; 
+
+      const currentDist = r.baseDist + Math.sin(r.character+frame * r.distFreq + r.distPhase) * r.distAmp;
+      const currentTol = r.baseTol + Math.sin(r.character+frame * r.tolFreq + r.tolPhase) * r.tolAmp;
+      const currentStr = r.baseStr + Math.sin(r.character+frame * r.strFreq + r.strPhase) * r.strAmp;
+      const diff = dist - currentDist;
+
+      if (Math.abs(diff) > currentTol) {
+        const force = diff * currentStr; 
+        p1.dx += (dx / dist) * force;
+        p1.dy += (dy / dist) * force;
+        if (diff > 20 && dist < 80 && j > i) {
+          const alpha = Math.min(1, 1 - (dist/80)) * 0.15;
+          const mixedR = (c1.r + c2.r) / 2;
+          const mixedG = (c1.g + c2.g) / 2;
+          const mixedB = (c1.b + c2.b) / 2;
+          ctx.strokeStyle = "rgba("+mixedR+","+mixedG+","+mixedB+","+alpha+")";
+          ctx.lineWidth = 0.8;
+          ctx.beginPath();
+          ctx.moveTo(p1.x, p1.y);
+          ctx.lineTo(p2.x, p2.y);
+          ctx.stroke();
+        }
+      }
+      if (dist < 8) {
+        let push = (8 - dist) * 0.05;
+        p1.dx -= (dx / dist) * push;
+        p1.dy -= (dy / dist) * push;
+      }
+    }
+  }
+
+  for (let i = 0; i < N; i++) {
+    const p = particles[i];
+    p.life--;
+    if (p.life <= 0) {
+      p.life = rand(300, 800);
+      p.type = Math.floor(Math.random() * TYPES_COUNT);
+      p.p1 = null; p.p2 = null;
+      p.weight = 100;
+      p.y = rand(0, canvas.height);
+      p.x = rand(0, canvas.width); 
+      p.dx = rand(-0.5, 0.5); p.dy = rand(0.5, 2); 
+    }
+    if (!p.p2) p.p2 = findPartner(p);
+    if (!p.p1) p.p1 = findPartner(p);
+    if (p.p1) bondedCount++;
+    if (p.p2) bondedCount++;
+
+    if(p.p1==null || p.p2==null || p.weight>0) {
+        p.dx*=0.01; p.dy*=0.01; p.weight--;
+    }
+    if (p.p1) {
+      const d1 = Math.hypot(p.x - p.p1.x, p.y - p.p1.y);
+      if (d1 > rules[p.type][p.p1.type].reach) p.p1 = null;
+    }
+    if (p.p2) {
+      const d2 = Math.hypot(p.x - p.p2.x, p.y - p.p2.y);
+      if (d2 > rules[p.type][p.p2.type].reach) p.p2 = null;
+    }
+
+    p.dx *= friction;
+    p.dy *= friction;
+    p.x += p.dx;
+    p.y += p.dy;
+    
+    totalVelocity += Math.sqrt(p.dx*p.dx + p.dy*p.dy);
+
+    if (p.x < 0) p.dx = 3 * Math.abs(p.dx);
+    if (p.x > canvas.width) p.dx -= 3 * Math.abs(p.dx);
+    if (p.y < 0) p.dy = 3 * Math.abs(p.dy);
+    if (p.y > canvas.height) p.dy -= 3 * Math.abs(p.dy);
+
+    const c = colors[p.type % colors.length];
+    ctx.fillStyle = "rgb("+c.r+","+c.g+","+c.b+")";
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, 1.2, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // --- AUDIO MODULATION ---
+  if (audioCtx) {
+    let avgVel = 5*(totalVelocity) / N;
+      avgVel=(avgVel-1)*2;
+      if(avgVel<0) avgVel=0;
+    console.log(avgVel);
+    const bondRatio = 30*bondedCount / (N * 2); // 0 to 1
+
+    // 1. Filter Cutoff based on movement (More movement = Brighter sound)
+    const cutoff = 200 + (avgVel * 500); 
+    filter.frequency.setTargetAtTime(Math.min(cutoff, 4000), audioCtx.currentTime, 0.1);
+
+    // 2. Drone Volumes based on connectivity (More bonds = More harmonic fullness)
+    drones.forEach((d, idx) => {
+      // Each drone becomes more prominent as bondRatio increases
+      const volume = (bondRatio * 0.2) * (1 - idx * 0.2); 
+      d.gain.gain.setTargetAtTime(volume, audioCtx.currentTime, 0.2);
+      
+      // Subtle pitch drifting based on movement
+      const drift = d.baseFreq + (avgVel * 5);
+      d.osc.frequency.setTargetAtTime(drift, audioCtx.currentTime, 0.1);
+    });
+  }
+
+  requestAnimationFrame(step);
+}
+
+document.getElementById('overlay').addEventListener('click', async () => {
+  await initAudio();
+  document.getElementById('overlay').style.display = 'none';
+  step();
+});
+</script>
+</body>
+</html>

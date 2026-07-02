@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Emergent Organic Creature</title>
+<style>
+  body { margin: 0; background: #050505; overflow: hidden; }
+  canvas { display: block; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<script>
+const canvas = document.getElementById("c");
+const ctx = canvas.getContext("2d");
+
+function resize() {
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+}
+window.addEventListener("resize", resize);
+resize();
+
+const N = 350;
+const TYPES_COUNT = 3;
+const particles = [];
+const friction = 0.95;
+let frame = 0;
+
+const rules = [];
+function rand(a, b) { return a + Math.random() * (b - a); }
+
+// Biological Palette
+const colors = [
+  { r: 180, g: 160, b:160 },  // Deep Coral
+  { r: 220, g: 180, b: 150 }, // Pale Flesh
+  { r: 180,  g: 140, b: 160 }, // Iridescent Teal
+  { r: 140, g: 190,  b: 180 }, // Muted Purple
+  { r: 200, g: 150, b: 150 },  // Ochre
+  { r: 100, g: 120, b: 180 },  // Mossy Green
+  { r: 240, g: 230, b: 210 },  // Bone White
+  { r: 180, g: 160, b:160 },  // Deep Coral
+  { r: 220, g: 180, b: 150 }, // Pale Flesh
+  { r: 180,  g: 140, b: 160 }, // Iridescent Teal
+  { r: 140, g: 190,  b: 180 }, // Muted Purple
+  { r: 200, g: 150, b: 150 },  // Ochre
+  { r: 100, g: 120, b: 180 },  // Mossy Green
+  { r: 240, g: 230, b: 210 },  // Bone White
+  { r: 180, g: 160, b:160 },  // Deep Coral
+  { r: 220, g: 180, b: 150 }, // Pale Flesh
+  { r: 180,  g: 140, b: 160 }, // Iridescent Teal
+  { r: 140, g: 190,  b: 180 }, // Muted Purple
+  { r: 200, g: 150, b: 150 },  // Ochre
+  { r: 100, g: 120, b: 180 },  // Mossy Green
+  { r: 240, g: 230, b: 210 }  // Bone White
+];
+
+for (let i = 0; i < TYPES_COUNT; i++) {
+  rules[i] = [];
+  for (let j = 0; j < TYPES_COUNT; j++) {
+    rules[i][j] = {
+      baseDist: rand(25, 80),
+      distAmp: rand(5, 10),
+      distFreq: rand(0.01, 0.05),
+      distPhase: rand(0, Math.PI * 2),
+      baseTol: rand(2, 7),
+      tolAmp: rand(2, 5),
+      tolFreq: rand(0.01, 0.05),
+      tolPhase: rand(0, Math.PI * 2),
+      baseStr: rand(0.0002, 0.0006),
+      strAmp: rand(0.0001, 0.0003),
+      strFreq: rand(0.01, 0.05),
+      strPhase: rand(0, Math.PI * 2)
+    };
+  }
+}
+
+for (let i = 0; i < N; i++) {
+  particles.push({
+    x: rand(0, canvas.width),
+    y: rand(0, canvas.height),
+    dx: 0, dy: 0,
+    type: Math.floor(Math.random() * TYPES_COUNT),
+    f: rand(0.0005, 0.002),
+    t: rand(0, Math.PI * 2),
+    p1: 0, p2: 0
+  });
+}
+
+function reconfigure() {
+  for (let i = 0; i < N; i++) {
+    particles[i].p1 = Math.floor(Math.random() * N);
+    particles[i].p2 = Math.floor(Math.random() * N);
+  }
+}
+reconfigure();
+
+function step() {
+  frame++;
+  if (frame % 2000 === 1) reconfigure();
+
+  ctx.fillStyle = "rgba(5, 5, 5, 0.25)";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  // 1. INTERACTION PASS (Exact Original Behavior)
+  for (let i = 0; i < N; i++) {
+    const p1 = particles[i];
+    const c1 = colors[p1.type];
+
+    for (let j = 0; j < N; j++) {
+      if (i === j) continue;
+      const p2 = particles[j];
+      const c2 = colors[p2.type];
+      
+      const dx = p2.x - p1.x;
+      const dy = p2.y - p1.y;
+      const distSq = dx * dx + dy * dy;
+      const dist = Math.sqrt(distSq) || 1;
+
+      const r = rules[p1.type][p2.type];
+      const currentDist = r.baseDist + Math.sin(frame * r.distFreq + r.distPhase) * r.distAmp;
+      const currentTol = r.baseTol + Math.sin(frame * r.tolFreq + r.tolPhase) * r.tolAmp;
+      const currentStr = r.baseStr + Math.sin(frame * r.strFreq + r.strPhase) * r.strAmp;
+
+      const diff = dist - currentDist;
+
+      if (Math.abs(diff) > currentTol) {
+        const force = diff * currentStr; 
+        p1.dx += (dx / dist) * force;
+        p1.dy += (dy / dist) * force;
+
+        // DRAW BODY: Connective tissue based on attraction (diff > 0)
+        if (diff > 20 && dist < 80 && j > i) {
+          const alpha = Math.min(1, 1 - (dist / 80)) * 0.15;
+          const mixedR = (c1.r + c2.r) / 2;
+          const mixedG = (c1.g + c2.g) / 2;
+          const mixedB = (c1.b + c2.b) / 2;
+          ctx.strokeStyle = "rgba("+mixedR+","+mixedG+","+mixedB+","+alpha+")";
+          ctx.lineWidth = 0.8;
+          ctx.beginPath();
+          ctx.moveTo(p1.x, p1.y);
+          ctx.lineTo(p2.x, p2.y);
+          ctx.stroke();
+        }
+      }
+      
+      if (dist < 8) {
+        const push = (8 - dist) * 0.05;
+        p1.dx -= (dx / dist) * push;
+        p1.dy -= (dy / dist) * push;
+      }
+    }
+  }
+
+  // 2. RELATIONAL PASS & PHYSICS (Exact Original Behavior)
+  for (let i = 0; i < N; i++) {
+    const p = particles[i];
+    const a = particles[p.p1];
+    const b = particles[p.p2];
+
+    const s = Math.sin(frame * p.f + p.t);
+    const tx = a.x + (s + 1) * 0.5 * (b.x - a.x);
+    const ty = a.y + (s + 1) * 0.5 * (b.y - a.y);
+
+    p.dx += (tx - p.x) * 0.0005;
+    p.dy += (ty - p.y) * 0.0005;
+
+    p.dx *= friction;
+    p.dy *= friction;
+    p.x += p.dx;
+    p.y += p.dy;
+
+    if (p.x < 0) p.dx = 3*Math.abs(p.dx);
+    if (p.x > canvas.width) p.dx -= 3*Math.abs(p.dx);
+    if (p.y < 0) p.dy = 3*Math.abs(p.dy);
+    if (p.y > canvas.height) p.dy -=3* Math.abs(p.dy);
+
+    const c = colors[p.type];
+    ctx.fillStyle = "rgb("+c.r+","+c.g+","+c.b+")";
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, 1.2, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  requestAnimationFrame(step);
+}
+
+step();
+</script>
+</body>
+</html>
