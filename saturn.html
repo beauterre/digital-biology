@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Saturn Dragon Breath - Organic Hybrid</title>
+    <style>
+        body { background-color: #050508; color: #a0a0c0; font-family: 'Courier New', monospace; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; margin: 0; text-align: center; }
+        h1 { font-weight: lighter; letter-spacing: 5px; text-transform: uppercase; margin-bottom: 30px; }
+        button { background: transparent; color: #a0a0c0; border: 1px solid #a0a0c0; padding: 15px 30px; font-size: 1rem; cursor: pointer; font-family: inherit; transition: all 0.3s; margin: 10px; }
+        button:hover { background: #a0a0c0; color: #050508; }
+        .status { margin-top: 20px; font-size: 0.8rem; opacity: 0.6; }
+    </style>
+</head>
+<body>
+
+    <h1>Saturn Dragon Breath</h1>
+    <div>
+        <button id="startBtn">AWAKEN</button>
+        <button id="stopBtn">SILENCE</button>
+    </div>
+    <div class="status" id="statusText">Awaiting interaction... (Use Headphones)</div>
+
+    <script>
+        let audioCtx;
+        let masterGain;
+        let r1 = Math.random() * 100;
+        let r2 = Math.random() * 400;
+
+        const startBtn = document.getElementById('startBtn');
+        const stopBtn = document.getElementById('stopBtn');
+        const statusText = document.getElementById('statusText');
+
+        const VOWELS = {
+            'AAH': [730, 1090, 2440],
+            'OOH': [300, 870, 1670],
+            'EEH': [270, 2290, 3010]
+        };
+
+        function createBinauralVoice(baseFreq) {
+            const beatFreq = 0.01 + (Math.random() * 0.4);
+            const channels = [
+                { pan: -1, freq: baseFreq },
+                { pan: 1, freq: baseFreq + beatFreq }
+            ];
+
+            channels.forEach((chan) => {
+                const carrier = audioCtx.createOscillator();
+                carrier.type = 'sine';
+                carrier.frequency.value = chan.freq;
+
+                // --- Modulator A: The "Sway" ---
+                const modA = audioCtx.createOscillator();
+                modA.type = 'sine';
+                modA.frequency.value = 0.08 + Math.random() * 0.15;
+                const modAGain = audioCtx.createGain();
+                modAGain.gain.value = 1.5; 
+                modA.connect(modAGain);
+                modAGain.connect(carrier.frequency);
+
+                // --- Modulator B: The "Swell" ---
+                const modB = audioCtx.createOscillator();
+                modB.type = 'sine';
+                modB.frequency.value = 0.02 + Math.random() * 0.04;
+                const modBGain = audioCtx.createGain();
+                modBGain.gain.value = 120 + r2; // Mid-range: not too sterile, not too fry
+                modB.connect(modBGain);
+                modBGain.connect(modA.frequency);
+
+                // --- Hybrid Grit: Triangle wave for organic friction ---
+                const gritMod = audioCtx.createOscillator();
+                gritMod.type = 'triangle'; // Triangle is the "middle ground" between sine and sawtooth
+                gritMod.frequency.value = 10 + Math.random() * 20;
+                const gritGain = audioCtx.createGain();
+                gritGain.gain.value = 80 + r1; 
+                gritMod.connect(gritGain);
+                gritGain.connect(carrier.frequency);
+
+                const panner = audioCtx.createStereoPanner();
+                panner.pan.value = chan.pan;
+
+                // --- The Breath Leak ---
+                const gritLeakFilter = audioCtx.createBiquadFilter();
+                gritLeakFilter.type = 'highpass';
+                gritLeakFilter.frequency.value = 1000;
+                const gritLeakGain = audioCtx.createGain();
+                gritLeakGain.gain.value = 0.03; 
+
+                // --- Vocal Formant Bank ---
+                const formantFilters = [];
+                const voiceMixer = audioCtx.createGain();
+                voiceMixer.gain.value = 0.33;
+
+                for (let i = 0; i < 3; i++) {
+                    const f = audioCtx.createBiquadFilter();
+                    f.type = 'bandpass';
+                    f.Q.value = 8; // Moderate Q: softer than fry, sharper than air
+                    formantFilters.push(f);
+                    f.connect(voiceMixer);
+                }
+
+                const delay = audioCtx.createDelay();
+                delay.delayTime.value = 0.03 + Math.random() * 0.04;
+                const delayGain = audioCtx.createGain();
+                delayGain.gain.value = 0.22;
+
+                carrier.connect(panner);
+                formantFilters.forEach(f => panner.connect(f));
+                voiceMixer.connect(masterGain);
+                panner.connect(gritLeakFilter);
+                gritLeakFilter.connect(gritLeakGain);
+                gritLeakGain.connect(masterGain);
+
+                voiceMixer.connect(delay);
+                delay.connect(delayGain);
+                delayGain.connect(voiceMixer);
+
+                carrier.start();
+                modA.start();
+                modB.start();
+                gritMod.start();
+
+                const primes = [7, 11, 13, 17, 19];
+                primes.forEach(p => {
+                    setInterval(() => {
+                        if (audioCtx && audioCtx.state === 'running') {
+                            const keys = Object.keys(VOWELS);
+                            const vowel = VOWELS[keys[Math.floor(Math.random() * keys.length)]];
+                            
+                            vowel.forEach((freq, idx) => {
+                                formantFilters[idx].frequency.setTargetAtTime(freq, audioCtx.currentTime, 4);
+                                // Organic drift: slightly shift the resonance sharpness
+                                formantFilters[idx].Q.setTargetAtTime(6 + Math.random() * 6, audioCtx.currentTime, 4);
+                            });
+                            
+                            gritLeakGain.gain.setTargetAtTime(0.02 + Math.random() * 0.05, audioCtx.currentTime, 2);
+                        }
+                    }, p * 1000);
+                });
+            });
+        }
+
+        startBtn.addEventListener('click', () => {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                masterGain = audioCtx.createGain();
+                masterGain.gain.value = 0;
+                masterGain.connect(audioCtx.destination);
+                masterGain.gain.linearRampToValueAtTime(0.15, audioCtx.currentTime + 5);
+
+                const root = 150; 
+                const intervals = [1.0, 1.122, 1.498, 2.0];
+
+                intervals.forEach(int => {
+                    createBinauralVoice(root * int);
+                });
+
+                statusText.innerText = "Transmission Active: Organic Hybrid resonance engaged...";
+            } else {
+                audioCtx.resume();
+            }
+        });
+
+        stopBtn.addEventListener('click', () => {
+            if (audioCtx) {
+                masterGain.gain.linearRampToValueAtTime(0, audioCtx.currentTime + 2);
+                setTimeout(() => { audioCtx.suspend(); }, 2000);
+            }
+        });
+    </script>
+</body>
+</html>
