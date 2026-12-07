@@ -1,3 +1,145 @@
+
+# Digital Biology — Emergence Through Distance
+
+*A little experiment in how complexity, structure and behaviour can emerge from very simple rules.*
+
+**What happens when particles don't know what they're supposed to become, but only know how far they would like to be from each other?**
+
+This project explores that question.
+
+It started with an experiment in particle interactions and gradually turned into something rather unexpected: spontaneous structures, cell-like formations, and eventually little creatures that interact with their environment.
+
+There is no predefined blueprint for a creature. No explicit instruction to build a cell, move, escape, or play.
+
+Just particles, preferences, distances and time.
+
+## The original idea: a different way to look at the foam
+
+The starting point was a simple question about particle distances.
+
+In chemistry, different atoms form bonds at different distances. For example:
+
+| Bond | Approximate bond length |
+|---|---:|
+| H–H | 74 pm |
+| H–C | 109 pm |
+| H–O | 96 pm |
+
+These distances are well established. They give us the foundations for molecular structures and spontaneous organisation.
+
+But I wondered:
+
+**What if two different elements don't have exactly the same preferred distance?**
+
+Imagine Hydrogen preferring to be 40 pm from Oxygen, while Oxygen prefers to be 41 pm from Hydrogen.
+
+These are deliberately illustrative values, not real chemical bond measurements.
+
+Instead of simply settling into a static arrangement, the particles would continuously try to satisfy their own preferences. One would chase the other. The other would respond.
+
+I started wondering whether these tiny mismatches could produce something more interesting than static structures.
+
+And then something unexpected happened.
+
+## Spontaneous emergence of cells
+
+The distance-based interactions started producing structures that looked remarkably like cells.
+
+This was the next step in the experiment:
+
+[Particles: Emergent Biology — Distance and Dying](https://beauterre.github.io/digital-biology/particles-emergent-biology-distance-and-dying.html)
+
+Rather than explicitly programming cells, I was experimenting with the conditions under which cell-like structures might emerge from local particle interactions.
+
+It made me wonder how far I could take this idea.
+
+## From particles to creatures
+
+The next experiment took the emerging structures further.
+
+[Particles: Emergent Biology](https://beauterre.github.io/digital-biology/particles-emergent-biology.html)
+
+I managed to create a little creature and enclosed it in a box.
+
+But something unexpected happened again.
+
+It escaped.
+
+Of course, it wasn't an animal in the biological sense. It was a collection of particles following simple interaction rules.
+
+Still, the result was interesting. The structure was flexible enough to respond to its surroundings in ways I hadn't explicitly programmed.
+
+So I gave it an environment.
+
+## Giving the creature something to play with
+
+[Particles: Creature and a Box](https://beauterre.github.io/digital-biology/particles-creature-and-a-box2.html)
+
+I introduced an environment and an object for the creature to interact with.
+
+Watching it, you might have trouble remembering what you're actually looking at.
+
+It's just dots.
+
+Each dot tries to maintain an ideal distance from other dots. They also have preferences for being nearer to or further away from the ball-like object.
+
+That's essentially it.
+
+I vary the preferred distances slightly over time, and this produces movement and behaviour.
+
+No predefined animation. No scripted sequence of actions. Just local rules interacting over time.
+
+And somehow, it starts looking like something is playing.
+
+I thought that was pretty wild.
+
+## The underlying principle
+
+The experiments explore a few simple ideas:
+
+- **Local interactions:** Particles only need information about their immediate neighbours.
+- **Different preferences:** Different particle types have different preferred distances.
+- **Imperfect symmetry:** Two particle types don't necessarily have identical interaction preferences.
+- **Continuous change:** Small variations in preferences can produce movement and rearrangement.
+- **Emergence:** Larger structures and behaviours arise from the interactions rather than being explicitly designed.
+
+The interesting part is that the rules themselves are relatively simple. The complexity comes from how they interact.
+
+## What I'm exploring
+
+This is an ongoing experiment in artificial life and emergent systems.
+
+Some of the questions I'm interested in:
+
+- Can cell-like structures emerge from nothing but local interaction rules?
+- Can stable structures develop the flexibility to respond to their environment?
+- Can movement and behaviour emerge without explicitly programming them?
+- Can simple interactions produce something resembling play, adaptation or survival?
+- How far can these systems develop before we need to introduce more complex rules?
+
+I'm particularly interested in the boundary between simple physical interactions and the emergence of biological-looking behaviour.
+
+## Important distinction
+
+These experiments are inspired by chemistry and biology, but they are not accurate molecular simulations.
+
+Real chemical bonds involve quantum mechanics, electron distributions, electrostatic interactions and molecular energy landscapes. Real biological life involves many additional layers of complexity.
+
+Here, I deliberately reduce the problem to simple particle interactions and observe what happens.
+
+The goal isn't to reproduce known biology. It's to explore whether some of its complexity can emerge from surprisingly simple principles.
+
+## The experiment continues
+
+What started as an experiment about distances between particles has turned into an exploration of spontaneous organisation, cell-like structures and artificial creatures.
+
+I don't know exactly where this will lead.
+
+That's rather the point.
+
+**Give particles a few preferences, let them interact, and see what happens.**
+
+
 # digital-biology
 creature from particles
 
