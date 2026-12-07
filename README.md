@@ -140,7 +140,7 @@ Especially if you learn a bit about [strange attractors](https://en.wikipedia.or
 
 Here, I deliberately reduce this whole problem to simple particle interactions and observe what happens in a pure form.
 
-The goal isn't to reproduce known biology. That would take to long and not really serve a purpose.
+The goal isn't to reproduce known biology. That would take too long for one lifetime and not really serve a purpose if I ever got there. It would not help to understand..
 The goal is to explore whether some of its complexity can emerge from surprisingly simple principles. Because this is most counterintuitive at thist stage of the development of our intelligence.
 
 To build a new intuition for looking at familiar processes, that have been taught with such reductive simplicity that we had to invent gods, gravity and dark matter to fill the gaps between what we observe and what we understand.
