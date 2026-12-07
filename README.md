@@ -49,6 +49,40 @@ The distance-based interactions started producing structures that looked remarka
 
 This was the next step in the experiment:
 
+
+# Principles of the Particle Interaction System
+
+This code implements a **complex adaptive system** using a "species-based" interaction model. Instead of global physics rules, it uses a matrix of behaviors that define how different types of particles interact with one another.
+
+## 1. The Interaction Matrix (`rules`)
+The core of the simulation is a 2D array (`rules[i][j]`) where `i` is the type of the observer particle and `j` is the type of the target particle. Each cell in this matrix contains:
+- **Target Distance (`baseDist`):** The "ideal" distance the particle wants to maintain from another.
+- **Dynamic Modulation:** `distAmp`, `distFreq`, and `distPhase` use sine waves to make the ideal distance fluctuate over time, creating a "breathing" or organic pulsing effect.
+- **Tolerance (`baseTol`):** A buffer zone where no force is applied, preventing jittering.
+- **Strength (`baseStr`):** How aggressively the particle moves to correct its distance.
+- **Reach:** The maximum distance at which a particle even notices another particle of a specific type.
+
+## 2. Physics and Movement
+The simulation uses a basic **Euler Integration** approach:
+- **Force Accumulation:** For every pair of particles within "reach," a force is calculated based on the difference between the current distance and the oscillating ideal distance.
+- **Friction:** A `friction` coefficient (0.95) is applied every frame to dampen velocity and prevent the system from exploding into chaos.
+- **Collision Avoidance:** A hard-coded minimum distance (8 pixels) creates a repulsive "push" to prevent particles from overlapping perfectly.
+- **Boundary Handling:** Particles that hit the canvas edge are reflected back with a multiplier to keep them within the viewport.
+
+## 3. Emergent Visuals
+- **Dynamic Connections:** Lines are drawn between particles if they are close and the distance error is high. The color of these lines is an average (blend) of the two particles' colors, creating a biological, neural-network-like aesthetic.
+- **Motion Trails:** Instead of clearing the screen fully, `ctx.fillStyle = "rgba(5, 5, 5, 0.25)"` is used. This creates a semi-transparent overlay that leaves fading trails behind moving particles.
+
+## 4. Lifecycle and State
+The system introduces a temporal element to prevent static equilibrium:
+- **Particle Aging:** Each particle has a `life` value. When it hits zero, the particle is "reborn" with a new random position, a new type (species), and a new set of interaction rules.
+- **Resource Weight:** A `weight` property acts as a temporary modifier, heavily increasing friction (slowing the particle down) until the resource is depleted.
+- **Partner Search:** The `findPartner` function attempts to establish a bond with a random nearby particle, though these bonds are fragile and break if the particles move beyond the `reach` distance.
+
+## Summary of Logic Flow
+`Initialize Rules` →\rightarrow→ `Calculate Inter-particle Forces` →\rightarrow→ `Apply Friction/Physics` →\rightarrow→ `Update Lifecycles` →\rightarrow→ `Render with Trails` →\rightarrow→ `Repeat`
+
+
 [Particles: Emergent Biology — Distance and Dying](https://beauterre.github.io/digital-biology/particles-emergent-biology-distance-and-dying.html)
 
 Rather than explicitly programming cells, I was experimenting with the conditions under which cell-like structures might emerge from local particle interactions.
