@@ -157,7 +157,8 @@ That's rather the point.
 
 Learn from it, distill principles.. adapt, try again..
 
-And apply it to music.. resonance is a big part that I haven't integrated yet.
+And apply it to music.. resonance, dissonance, harmony is a big part that I haven't integrated yet.
+And people can grasp Math through music without understanding.
 
 
 # project stages up to now..
