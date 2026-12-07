@@ -35,6 +35,8 @@ Imagine Hydrogen preferring to be 40 pm from Oxygen, while Oxygen prefers to be 
 
 These are deliberately illustrative values, not real chemical bond measurements.
 
+But it stands to reason.. for instance Oxygen has a bigger cloud than Hydrogen. so.. it's preferred distance may be off.. even if it just a slight difference.. 
+
 Instead of simply settling into a static arrangement, the particles would continuously try to satisfy their own preferences. One would chase the other. The other would respond.
 
 I started wondering whether these tiny mismatches could produce something more interesting than static structures.
