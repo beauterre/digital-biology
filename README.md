@@ -75,7 +75,7 @@ So I gave it an environment.
 
 ## Giving the creature something to play with
 
-[Particles: Creature and a Box](https://beauterre.github.io/digital-biology/particles-creature-and-a-box2.html)
+[Particles: Creature and a Ball](https://beauterre.github.io/digital-biology/particles-creature-and-a-box2.html)
 
 I introduced an environment and an object for the creature to interact with.
 
@@ -118,6 +118,8 @@ Some of the questions I'm interested in:
 - Can movement and behaviour emerge without explicitly programming them?
 - Can simple interactions produce something resembling play, adaptation or survival?
 - How far can these systems develop before we need to introduce more complex rules?
+- Can I get multiple lifeforms without hard coding, by introducint quanta?
+- Can I add "succes" rules or death.. to spark evolution?
 
 I'm particularly interested in the boundary between simple physical interactions and the emergence of biological-looking behaviour.
 
@@ -125,24 +127,35 @@ I'm particularly interested in the boundary between simple physical interactions
 
 These experiments are inspired by chemistry and biology, but they are not accurate molecular simulations.
 
-Real chemical bonds involve quantum mechanics, electron distributions, electrostatic interactions and molecular energy landscapes. Real biological life involves many additional layers of complexity.
+Real biological life involves many additional layers of complexity, both macroscopically and microscopically. 
+Real chemistry is way more complex than the atom-model we learned from the books.. Real chemical bonds involve quantum mechanics, electron distributions, electrostatic interactions and molecular energy landscapes. Quantum chemistry is a fascinating field, but not mine.. 
 
-Here, I deliberately reduce the problem to simple particle interactions and observe what happens.
+So seeing this and knowing that.. seeing life, intelligence emerge from the true interactions in the infinitely more complex physical world doesn't seem all that mysterious to me any more.
+Especially if you learn a bit about strange attractors and antifragiliy through evolution.
 
-The goal isn't to reproduce known biology. It's to explore whether some of its complexity can emerge from surprisingly simple principles.
+Here, I deliberately reduce this whole problem to simple particle interactions and observe what happens in a pure form.
+
+The goal isn't to reproduce known biology. That would take to long and not really serve a purpose.
+The goal is to explore whether some of its complexity can emerge from surprisingly simple principles. Because this is most counterintuitive at thist stage of the development of our intelligence.
+
+To build a new intuition for looking at familiar processes, that have been taught with such reductive simplicity that we had to invent gods, gravity and dark matter to fill the gaps between what we observe and what we understand.
 
 ## The experiment continues
 
 What started as an experiment about distances between particles has turned into an exploration of spontaneous organisation, cell-like structures and artificial creatures.
 
-I don't know exactly where this will lead.
+I have a vague idea, an intuition.. But I don't know exactly where this will lead. 
 
 That's rather the point.
 
 **Give particles a few preferences, let them interact, and see what happens.**
 
+Learn from it, distill principles.. adapt, try again..
 
-# digital-biology
+And apply it to music.. resonance is a big part that I haven't integrated yet.
+
+
+# project stages up to now..
 creature from particles
 
 https://beauterre.github.io/digital-biology/drone-life.html
