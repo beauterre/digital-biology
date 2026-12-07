@@ -136,7 +136,7 @@ Real chemistry is way more complex than the atom-model we learned from the books
 [![Quantum Chemistry](https://upload.wikimedia.org/wikipedia/commons/b/b3/FuranELF.png)](https://en.wikipedia.org/wiki/Quantum_chemistry)
 
 So seeing this and knowing that.. seeing life, intelligence emerge from the true interactions in the infinitely more complex physical world doesn't seem all that mysterious to me any more.
-Especially if you learn a bit about strange attractors and antifragiliy through evolution.
+Especially if you learn a bit about [strange attractors](https://en.wikipedia.org/wiki/Attractor) and [antifragiliy](https://en.wikipedia.org/wiki/Antifragility) through [evolution and evolutionary algorithms](https://en.wikipedia.org/wiki/Evolutionary_algorithm).
 
 Here, I deliberately reduce this whole problem to simple particle interactions and observe what happens in a pure form.
 
